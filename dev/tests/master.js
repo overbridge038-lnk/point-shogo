@@ -101,6 +101,15 @@ let calls = 0;
   await B.click('.tab[data-v=pdf]'); if (await B.locator('#pinPad').isVisible()) await pin(B, '0000'); await B.waitForTimeout(800); await B.screenshot({ path: S + '/master_list.png' });
   console.log('一覧の印:', await B.evaluate(() => [...document.querySelectorAll('#pdfList .tag')].map(x => x.textContent).join(',')));
   console.log('古い版の掃除（残る版のフォルダ）:', G.root.folders[0].folders.filter(f => !f.trashed).map(f => f.name).join(','));
+  // ---- 子機で親機の表を全部消す（版は第2版のまま）→ 自動では戻さない・ボタンを押すと受け取り直す ----
+  await B.evaluate(async () => { const ks = Object.keys(PDF_INDEX).filter(k => PDF_INDEX[k].m); await tx('pdfs', 'readwrite', s => ks.forEach(k => s.delete(k))); await loadPdfIndex(); });
+  console.log('子機で消した:', await state(B));
+  await B.evaluate(() => msReceive(true)); await B.waitForFunction(() => !MS_BUSY); await B.waitForTimeout(200);
+  console.log('自動では戻さない:', await state(B));
+  await B.evaluate(() => { msReceive(false); }); await B.waitForFunction(() => /第2版にしました/.test(document.getElementById('msProgTxt').textContent), null, { timeout: 30000 });
+  console.log('ボタンで受け取り直す:', await state(B), '|', await B.locator('#msProgTxt').innerText());
+  await B.evaluate(() => { msReceive(false); }); await B.waitForFunction(() => !MS_BUSY && /最新/.test(document.getElementById('msProgTxt').textContent));
+  console.log('そろったら最新:', await B.locator('#msProgTxt').innerText());
   // ---- 親機：子機の親機の表をすべて消す（第3版＝中身なし）→ 子機は親機の表だけ消え、端末だけの表は残る ----
   let cmsg = []; const h = async d => { cmsg.push(d.message().slice(0, 20)); }; A.on('dialog', h);
   await A.click('#msClear'); await A.waitForFunction(() => /第3版/.test(document.getElementById('msMsg').textContent), null, { timeout: 30000 }); A.off('dialog', h);
