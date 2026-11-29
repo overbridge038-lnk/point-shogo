@@ -6875,7 +6875,10 @@ async function msReceive(auto) {
     var info = (await msRetry(function () { return msCall({ action: 'info', key: CF.msKey }); })).m || { ver: 0 };
     CF.mchk = today() + ' ' + nowTime(); CF.merr = '';
     if (!info.ver) { if (!auto) msProg(100, t('ms_none_yet'), 'ok'); return; }
-    if (info.ver === CF.mver) { if (!auto) { var lt = t('ms_uptodate', { v: info.ver }); msProg(100, lt, 'ok'); toast('✓ ' + lt, 4000); } return; }
+    // 同じ版でも、ボタンで押したときに親機の表が足りなければ（この端末で消したなど）受け取り直す。自動では戻さない（わざと消した表が勝手に戻らないように）
+    var nm = Object.keys(PDF_INDEX).filter(function (k) { return PDF_INDEX[k].m; }).length;
+    var redo = !auto && info.ver === CF.mver && typeof info.count === 'number' && nm !== info.count;
+    if (info.ver === CF.mver && !redo) { if (!auto) { var lt = t('ms_uptodate', { v: info.ver }); msProg(100, lt, 'ok'); toast('✓ ' + lt, 4000); } return; }
     // ② 分けて受け取る（5%→90%）
     var buf = new Uint8Array(info.size), off = 0; started = true;
     var show = function (now) { var p = info.size ? Math.min(1, now / info.size) : 1; msProg(5 + 85 * p, t('ms_p2', { v: info.ver, a: msMB(Math.min(now, info.size)), b: msMB(info.size), p: Math.floor(p * 100) }), 'run', true); };
