@@ -65,22 +65,30 @@ let calls = 0;
   // ---- 子機：端末だけの表（1件）と、親機と同じ品番の古い表（1件）を先に入れておく ----
   const B = await tablet(); await imp(B, [S + '/in2/74043-60020.pdf', S + '/in2/12345-67890.pdf']);
   await openSet(B); await B.fill('#msUrl', URL_); await B.dispatchEvent('#msUrl', 'change');
-  await B.fill('#msKey', 'machigai'); await B.dispatchEvent('#msKey', 'change'); await B.click('#msGet'); await B.waitForFunction(() => !MS_BUSY && /⚠/.test(document.getElementById('msMsg').textContent));
-  console.log('合言葉ちがい:', await B.locator('#msMsg').innerText());
+  await B.fill('#msKey', 'machigai'); await B.dispatchEvent('#msKey', 'change'); await B.click('#msGet'); await B.waitForFunction(() => !MS_BUSY && /⚠/.test(document.getElementById('msProgTxt').textContent));
+  console.log('合言葉ちがい:', await B.locator('#msProgTxt').innerText(), '| 赤:', await B.evaluate(() => document.getElementById('msProg').classList.contains('ng')));
   await B.fill('#msKey', 'yomu1'); await B.dispatchEvent('#msKey', 'change');
-  await B.click('#msGet'); await B.waitForFunction(() => /第1版にしました/.test(document.getElementById('msMsg').textContent), null, { timeout: 30000 });
-  console.log('子機 受け取り:', await B.locator('#msMsg').innerText());
+  // 進み具合：ボタンの下と画面の上に出た文字・棒の長さを全部ひかえる
+  await B.evaluate(() => { window.__pg = []; const rec = () => { const h = document.getElementById('msHdr'); window.__pg.push(document.getElementById('msProgTxt').textContent + ' |' + document.getElementById('msBar').style.width + '|' + (h.hidden ? '' : h.textContent)); };
+    new MutationObserver(rec).observe(document.getElementById('msProg'), { subtree: true, childList: true, characterData: true, attributes: true }); });
+  await B.click('#msGet'); await B.waitForFunction(() => /第1版にしました/.test(document.getElementById('msProgTxt').textContent), null, { timeout: 30000 });
+  console.log('子機 受け取り:', await B.locator('#msProgTxt').innerText());
+  const pg = [...new Set(await B.evaluate(() => window.__pg))];
+  console.log('進み具合 ①確認:', pg.some(x => /^① .*\|3%\|🔄 親機の表 受け取り中 3%/.test(x)), '| ②受け取り(%が増える):', pg.filter(x => /^② 第1版を受け取り中… [\d.]+ \/ [\d.]+ MB（\d+%）/.test(x)).length >= 3,
+    '| ③入れる:', pg.some(x => /^③ /.test(x)), '| 最後は100%で画面の上は消える:', /\|100%\|$/.test(pg[pg.length - 1]));
+  console.log('進み具合の例:', pg.filter(x => /^②/.test(x)).slice(-1)[0]);
   console.log('子機の表:', await state(B));
-  await B.click('#msGet'); await B.waitForFunction(() => /最新/.test(document.getElementById('msMsg').textContent));
-  console.log('もう一度:', await B.locator('#msMsg').innerText());
+  await B.click('#msGet'); await B.waitForFunction(() => /最新/.test(document.getElementById('msProgTxt').textContent));
+  console.log('もう一度:', await B.locator('#msProgTxt').innerText(), '| お知らせ:', await B.locator('#toast').innerText());
   console.log('子機の状態欄:', (await B.locator('#msStat').innerText()).replace(/\n/g, ' / ').replace(/\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?/g, '(日時)'));
   await B.screenshot({ path: S + '/master_set.png', clip: await B.locator('#msCard').boundingBox() });
 
   // ---- 親機：1件消して、もう一度送る（第2版）→ 子機は自動で受け取る ----
   await A.evaluate(async () => { await tx('pdfs', 'readwrite', s => { s.delete('3456789012'); }); await loadPdfIndex(); });
   await A.click('#msSend'); await A.waitForFunction(() => /第2版/.test(document.getElementById('msMsg').textContent), null, { timeout: 30000 });
-  await B.click('.tab[data-v=check]'); await B.evaluate(() => msReceive(true)); await B.waitForFunction(() => CF.mver === 2 && !MS_BUSY, null, { timeout: 30000 });
-  console.log('子機 自動で第2版:', await state(B));
+  await B.click('.tab[data-v=check]'); await B.evaluate(() => { window.__hd = []; new MutationObserver(() => { const h = document.getElementById('msHdr'); if (!h.hidden) window.__hd.push(h.textContent); }).observe(document.getElementById('msHdr'), { attributes: true, childList: true, characterData: true, subtree: true }); });
+  await B.evaluate(() => msReceive(true)); await B.waitForFunction(() => CF.mver === 2 && !MS_BUSY, null, { timeout: 30000 });
+  console.log('子機 自動で第2版:', await state(B), '| 画面の上に進み具合:', (await B.evaluate(() => window.__hd)).some(x => /受け取り中 \d+%/.test(x)), '| 終わったら消える:', await B.evaluate(() => document.getElementById('msHdr').hidden));
   console.log('ヘッダー:', await B.locator('#hinfo').innerText());
   // 照合：親機の表はOK・記録に版が残る／端末だけの表もOK
   await B.evaluate(() => onScan('23456-78901')); await B.waitForFunction(() => document.getElementById('jBig').textContent === 'OK', null, { timeout: 20000 });

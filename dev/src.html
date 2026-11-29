@@ -52,6 +52,16 @@ header h1 .ver{font-size:11px;font-weight:700;color:var(--sub);margin-left:6px;l
 .pcount.zero{background:var(--sun)}
 .pcount:active{transform:translate(2px,2px);box-shadow:none}
 .pcArrow{margin-left:4px;font-size:12px}
+/* 親機の表の受け取りの進み具合（設定タブのボタンの下・画面の上） */
+.msprog{border:var(--line);border-radius:14px;padding:10px 12px;background:var(--violet-soft);font-weight:800;display:grid;gap:8px}
+.msprog.ok{background:var(--mint-soft)}.msprog.ng{background:var(--red-soft)}
+.msprog[hidden],.hprog[hidden]{display:none}
+.msbar{height:16px;border:2px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden}
+.msbar i{display:block;height:100%;width:0;background:var(--violet);transition:width .3s}
+.msprog.ok .msbar i{background:var(--mint)}.msprog.ng .msbar i{background:var(--red)}
+.msprog.run .msbar i{background-image:linear-gradient(45deg,rgba(255,255,255,.35) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.35) 50%,rgba(255,255,255,.35) 75%,transparent 75%);background-size:20px 20px;animation:msStripe .8s linear infinite}
+@keyframes msStripe{to{background-position:20px 0}}
+.hprog{font-size:13px;font-weight:800;white-space:nowrap;background:var(--sun-soft);border:2px solid var(--ink);border-radius:999px;padding:4px 12px}
 .hinfo{font-size:13px;font-weight:700;white-space:nowrap;background:var(--violet-soft);border:2px solid var(--ink);border-radius:999px;padding:4px 12px}
 .view{display:none;flex:1;min-height:0}
 .view.on{display:flex}
@@ -369,7 +379,7 @@ textarea{font:inherit;font-size:16px;font-weight:700;padding:10px 14px;border:va
   .hinfo{display:none}
   #swCard{display:none}
   header h1 span{display:none}
-  header{flex-wrap:wrap;row-gap:6px}.tabs{flex:1 0 calc(100% - 60px);min-width:0}.pcount{order:3;flex:1 0 auto;text-align:center;font-size:13px;padding:2px 10px}.langSw{order:4;font-size:13px}.pcount b{font-size:15px}
+  header{flex-wrap:wrap;row-gap:6px}.tabs{flex:1 0 calc(100% - 60px);min-width:0}.pcount{order:3;flex:1 0 auto;text-align:center;font-size:13px;padding:2px 10px}.langSw{order:4;font-size:13px}.pcount b{font-size:15px}.hprog{order:5;flex:1 0 100%;text-align:center}
 }
 /* ミャンマー語・インドネシア語は文字が長いので、手順チップとボタンは折り返しOK・少し小さく */
 html:not([lang=ja]) .step{white-space:normal;line-height:1.25}
@@ -416,6 +426,7 @@ html[lang=my],html[lang=ne],html[lang=bn],html[lang=si]{line-height:1.5} /* ミ�
   </div>
   <button class="pcount" id="pCountBadge" title="登録済みのポイント表を見る"><span id="pCountTxt">📄 ポイント表 0 件</span><b id="pCountNum" hidden>0</b><span class="pcArrow">▾</span></button>
   <button class="langSw" id="langSw" data-i18n="lang_btn">🌐 言語</button>
+  <div class="hprog" id="msHdr" hidden></div>
   <div class="hinfo" id="hinfo"></div>
 </header>
 
@@ -644,6 +655,7 @@ html[lang=my],html[lang=ne],html[lang=bn],html[lang=si]{line-height:1.5} /* ミ�
       <label class="chk"><input type="checkbox" id="msAuto" checked> <span data-i18n="ms_auto">ネットにつながったら自動で受け取る</span></label>
       <div class="card" id="msStat" style="margin:0;font-weight:800"></div>
       <div class="btnrow"><button class="btn pri" id="msGet" data-i18n="ms_get">🔄 今すぐ確認して受け取る</button></div>
+      <div id="msProg" class="msprog" hidden><div class="msbar"><i id="msBar"></i></div><div id="msProgTxt"></div></div>
       <details id="msAdm"><summary style="cursor:pointer;font-weight:800" data-i18n="ms_adm">管理者用：親機の表として送る</summary>
         <div style="display:grid;gap:10px;margin-top:10px">
           <p class="note" style="margin:0" data-i18n-html="ms_adm_note"></p>
@@ -1197,7 +1209,11 @@ var I18N = {
     ms_e_offline: "ネットにつながっていません。つながってからもう一度押してください",
     ms_none_yet: "親機の表は、まだ送られていません",
     ms_latest: "最新です（第{v}版）",
-    ms_recv: "受け取り中… {i} / {n}",
+    ms_p1: "① 新しい版があるか確かめています…",
+    ms_p2: "② 第{v}版を受け取り中… {a} / {b} MB（{p}%）",
+    ms_p3: "③ タブレットに入れています…",
+    ms_uptodate: "最新です（第{v}版）。受け取るものはありません",
+    ms_hdr: "親機の表 受け取り中 {p}%",
     ms_got: "親機の表を第{v}版にしました：新規 {a} 件、更新 {u} 件、削除 {d} 件",
     ms_got_local: "（そのうち {l} 件は、端末だけの表を親機の表に置き換えました）",
     ms_packing: "まとめています…",
@@ -1650,7 +1666,11 @@ var I18N = {
     ms_e_offline: "Tidak online. Tekan lagi setelah terhubung",
     ms_none_yet: "Belum ada tabel induk yang dikirim",
     ms_latest: "Sudah terbaru (versi {v})",
-    ms_recv: "Menerima… {i} / {n}",
+    ms_p1: "① Memeriksa apakah ada versi baru…",
+    ms_p2: "② Menerima versi {v}… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Menyimpan ke tablet…",
+    ms_uptodate: "Sudah terbaru (versi {v}). Tidak ada yang perlu diterima",
+    ms_hdr: "Tabel induk: menerima {p}%",
     ms_got: "Tabel induk diperbarui ke versi {v}: baru {a}, diperbarui {u}, dihapus {d}",
     ms_got_local: "({l} tabel lokal diganti dengan tabel induk)",
     ms_packing: "Mengemas…",
@@ -2103,7 +2123,11 @@ var I18N = {
     ms_e_offline: "Hindi online. Pindutin ulit kapag konektado",
     ms_none_yet: "Wala pang naipadalang master na talaan",
     ms_latest: "Pinakabago na (bersyon {v})",
-    ms_recv: "Tumatanggap… {i} / {n}",
+    ms_p1: "① Tinitingnan kung may bagong bersyon…",
+    ms_p2: "② Tinatanggap ang bersyon {v}… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Inilalagay sa tablet…",
+    ms_uptodate: "Pinakabago na (bersyon {v}). Walang kailangang tanggapin",
+    ms_hdr: "Master na talaan: tumatanggap {p}%",
     ms_got: "Na-update ang master sa bersyon {v}: bago {a}, na-update {u}, binura {d}",
     ms_got_local: "({l} lokal na talaan ang pinalitan ng master)",
     ms_packing: "Inihahanda…",
@@ -2556,7 +2580,11 @@ var I18N = {
     ms_e_offline: "Not online. Press again when connected",
     ms_none_yet: "No master tables have been sent yet",
     ms_latest: "Up to date (version {v})",
-    ms_recv: "Receiving… {i} / {n}",
+    ms_p1: "① Checking for a new version…",
+    ms_p2: "② Receiving version {v}… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Saving to this tablet…",
+    ms_uptodate: "Up to date (version {v}). Nothing to receive",
+    ms_hdr: "Master tables: receiving {p}%",
     ms_got: "Master tables updated to version {v}: new {a}, updated {u}, deleted {d}",
     ms_got_local: "({l} local tables were replaced by master tables)",
     ms_packing: "Packing…",
@@ -3009,7 +3037,11 @@ var I18N = {
     ms_e_offline: "Không có mạng. Hãy bấm lại khi có mạng",
     ms_none_yet: "Chưa có bảng chính nào được gửi",
     ms_latest: "Đã mới nhất (phiên bản {v})",
-    ms_recv: "Đang nhận… {i} / {n}",
+    ms_p1: "① Đang kiểm tra phiên bản mới…",
+    ms_p2: "② Đang nhận phiên bản {v}… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Đang lưu vào máy tính bảng…",
+    ms_uptodate: "Đã mới nhất (phiên bản {v}). Không có gì để nhận",
+    ms_hdr: "Bảng chính: đang nhận {p}%",
     ms_got: "Đã cập nhật bảng chính lên phiên bản {v}: mới {a}, cập nhật {u}, xóa {d}",
     ms_got_local: "({l} bảng riêng đã được thay bằng bảng chính)",
     ms_packing: "Đang đóng gói…",
@@ -3462,7 +3494,11 @@ var I18N = {
     ms_e_offline: "အွန်လိုင်း မဟုတ်ပါ။ ချိတ်ဆက်ပြီးမှ ထပ်နှိပ်ပါ",
     ms_none_yet: "မာစတာဇယား မပို့ရသေးပါ",
     ms_latest: "နောက်ဆုံးဗားရှင်း ဖြစ်သည် (ဗားရှင်း {v})",
-    ms_recv: "လက်ခံနေသည်… {i} / {n}",
+    ms_p1: "① ဗားရှင်းအသစ် ရှိမရှိ စစ်ဆေးနေသည်…",
+    ms_p2: "② ဗားရှင်း {v} ကို လက်ခံနေသည်… {a} / {b} MB ({p}%)",
+    ms_p3: "③ တက်ဘလက်ထဲ သိမ်းနေသည်…",
+    ms_uptodate: "နောက်ဆုံးဗားရှင်း ဖြစ်သည် (ဗားရှင်း {v})။ လက်ခံစရာ မရှိပါ",
+    ms_hdr: "မာစတာဇယား လက်ခံနေသည် {p}%",
     ms_got: "မာစတာဇယားကို ဗားရှင်း {v} သို့ ပြောင်းပြီး: အသစ် {a}၊ အပ်ဒိတ် {u}၊ ဖျက် {d}",
     ms_got_local: "(ဒေသတွင်းဇယား {l} ခုကို မာစတာဇယားဖြင့် အစားထိုးခဲ့သည်)",
     ms_packing: "စုစည်းနေသည်…",
@@ -3915,7 +3951,11 @@ var I18N = {
     ms_e_offline: "अनलाइन छैन। जडान भएपछि फेरि थिच्नुहोस्",
     ms_none_yet: "मास्टर तालिका अझै पठाइएको छैन",
     ms_latest: "नयाँ नै छ (संस्करण {v})",
-    ms_recv: "लिँदै… {i} / {n}",
+    ms_p1: "① नयाँ संस्करण छ कि जाँच्दै…",
+    ms_p2: "② संस्करण {v} लिँदै… {a} / {b} MB ({p}%)",
+    ms_p3: "③ ट्याब्लेटमा राख्दै…",
+    ms_uptodate: "नयाँ नै छ (संस्करण {v})। लिनुपर्ने केही छैन",
+    ms_hdr: "मास्टर तालिका लिँदै {p}%",
     ms_got: "मास्टर तालिका संस्करण {v} मा अद्यावधिक: नयाँ {a}, अद्यावधिक {u}, हटाइएका {d}",
     ms_got_local: "({l} स्थानीय तालिका मास्टर तालिकाले बदलियो)",
     ms_packing: "तयार गर्दै…",
@@ -4368,7 +4408,11 @@ var I18N = {
     ms_e_offline: "অনলাইন নেই। সংযোগ হলে আবার চাপুন",
     ms_none_yet: "এখনো কোনো মাস্টার টেবিল পাঠানো হয়নি",
     ms_latest: "সর্বশেষ আছে (সংস্করণ {v})",
-    ms_recv: "নেওয়া হচ্ছে… {i} / {n}",
+    ms_p1: "① নতুন সংস্করণ আছে কিনা দেখা হচ্ছে…",
+    ms_p2: "② সংস্করণ {v} নেওয়া হচ্ছে… {a} / {b} MB ({p}%)",
+    ms_p3: "③ ট্যাবলেটে রাখা হচ্ছে…",
+    ms_uptodate: "সর্বশেষ আছে (সংস্করণ {v})। নেওয়ার কিছু নেই",
+    ms_hdr: "মাস্টার টেবিল নেওয়া হচ্ছে {p}%",
     ms_got: "মাস্টার টেবিল সংস্করণ {v}-এ আপডেট: নতুন {a}, আপডেট {u}, মোছা {d}",
     ms_got_local: "({l}টি লোকাল টেবিল মাস্টার দিয়ে বদলানো হয়েছে)",
     ms_packing: "গোছানো হচ্ছে…",
@@ -4821,7 +4865,11 @@ var I18N = {
     ms_e_offline: "Онлайн биш байна. Холбогдсоны дараа дахин дарна уу",
     ms_none_yet: "Үндсэн хүснэгт хараахан илгээгээгүй",
     ms_latest: "Хамгийн сүүлийнх (хувилбар {v})",
-    ms_recv: "Авч байна… {i} / {n}",
+    ms_p1: "① Шинэ хувилбар байгаа эсэхийг шалгаж байна…",
+    ms_p2: "② {v}-р хувилбарыг авч байна… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Таблетад хадгалж байна…",
+    ms_uptodate: "Хамгийн сүүлийнх (хувилбар {v}). Авах зүйл алга",
+    ms_hdr: "Үндсэн хүснэгт авч байна {p}%",
     ms_got: "Үндсэн хүснэгтийг хувилбар {v} болгосон: шинэ {a}, шинэчилсэн {u}, устгасан {d}",
     ms_got_local: "({l} дотоод хүснэгтийг үндсэнээр сольсон)",
     ms_packing: "Бэлдэж байна…",
@@ -5274,7 +5322,11 @@ var I18N = {
     ms_e_offline: "Sem internet. Pressione de novo quando conectar",
     ms_none_yet: "Nenhuma tabela mestre foi enviada ainda",
     ms_latest: "Atualizado (versão {v})",
-    ms_recv: "Recebendo… {i} / {n}",
+    ms_p1: "① Verificando se há versão nova…",
+    ms_p2: "② Recebendo a versão {v}… {a} / {b} MB ({p}%)",
+    ms_p3: "③ Salvando no tablet…",
+    ms_uptodate: "Atualizado (versão {v}). Nada para receber",
+    ms_hdr: "Tabelas mestre: recebendo {p}%",
     ms_got: "Tabelas mestre atualizadas para a versão {v}: novas {a}, atualizadas {u}, excluídas {d}",
     ms_got_local: "({l} tabelas locais foram substituídas pelas mestre)",
     ms_packing: "Preparando…",
@@ -5727,7 +5779,11 @@ var I18N = {
     ms_e_offline: "අන්තර්ජාලය නැත. සම්බන්ධ වූ පසු නැවත ඔබන්න",
     ms_none_yet: "තවම ප්‍රධාන වගු යවා නැත",
     ms_latest: "නවතම අනුවාදයයි (අනුවාදය {v})",
-    ms_recv: "ලබාගනිමින්… {i} / {n}",
+    ms_p1: "① නව අනුවාදයක් තිබේදැයි පරීක්ෂා කරමින්…",
+    ms_p2: "② අනුවාදය {v} ලබා ගනිමින්… {a} / {b} MB ({p}%)",
+    ms_p3: "③ ටැබ්ලටයට සුරකිමින්…",
+    ms_uptodate: "නවතම වේ (අනුවාදය {v}). ලබා ගැනීමට කිසිවක් නැත",
+    ms_hdr: "ප්‍රධාන වගු ලබා ගනිමින් {p}%",
     ms_got: "ප්‍රධාන වගු අනුවාදය {v} දක්වා යාවත්කාලීනයි: අලුත් {a}, යාවත්කාලීන {u}, මැකූ {d}",
     ms_got_local: "(දේශීය වගු {l}ක් ප්‍රධාන වගුවලින් ප්‍රතිස්ථාපනය විය)",
     ms_packing: "සූදානම් කරමින්…",
@@ -6740,11 +6796,27 @@ $('pkApply').onclick = async function () {
 // ・GASとのやりとりは、合言葉を本文に入れて POST（文字のまま送るので、ブラウザの事前確認なしで届く）
 var MS_CHUNK = 3 * 1024 * 1024, MS_BUSY = false, MS_TIMER = null; // 3MBずつ（文字にすると4MB）に分けて送る・受け取る
 function msUrl() { return String(CF.msUrl || '').trim(); }
+/** 受け取りの進み具合を出す。pct＝0〜100、kind＝'run'（進行中）・'ok'（完了）・'ng'（失敗）。hdr＝画面の上にも出す */
+function msProg(pct, txt, kind, hdr) {
+  var box = $('msProg'); box.hidden = false; box.className = 'msprog ' + (kind || 'run');
+  $('msBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  $('msProgTxt').innerHTML = (kind === 'ng' ? '⚠ ' : kind === 'ok' ? '✓ ' : '') + esc(txt);
+  var h = $('msHdr');
+  if (kind === 'run' && hdr) { h.hidden = false; h.textContent = '🔄 ' + t('ms_hdr', { p: Math.floor(pct) }); } else h.hidden = true;
+  $('hinfo').style.display = h.hidden ? '' : 'none'; // 画面の上がせまいので、受け取りの間は「端末・本日の件数」のかわりに出す
+}
+function msMB(n) { return (n / 1048576).toFixed(1); }
 function msMsg(txt, bad) { $('msMsg').innerHTML = bad ? '<span style="color:var(--ng);font-weight:800">⚠ ' + esc(txt) + '</span>' : esc(txt); }
-async function msCall(body) {
+async function msCall(body, onBytes) { // onBytes＝届いたバイト数を少しずつ知らせる（進み具合用。使えないブラウザでは知らせない）
   var r = await fetch(msUrl(), { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store' });
   if (!r.ok) throw new Error('http ' + r.status);
-  var j = await r.json();
+  var j;
+  if (onBytes && r.body && r.body.getReader && typeof TextDecoder !== 'undefined') {
+    var rd = r.body.getReader(), bits = [], got = 0;
+    for (;;) { var x = await rd.read(); if (x.done) break; bits.push(x.value); got += x.value.length; onBytes(got); }
+    var all = new Uint8Array(got), o = 0; bits.forEach(function (b) { all.set(b, o); o += b.length; });
+    j = JSON.parse(new TextDecoder().decode(all));
+  } else j = await r.json();
   if (!j || !j.ok) { var e = new Error((j && j.err) || 'ng'); e.code = j && j.err; throw e; }
   return j;
 }
@@ -6792,28 +6864,35 @@ async function msApply(pk, info) {
 /** 親機の表を確かめて、新しい版があれば受け取る。auto＝自動（失敗しても画面を止めない） */
 async function msReceive(auto) {
   if (MS_BUSY) return;
-  if (!msUrl() || !CF.msKey) { if (!auto) msMsg(t(msUrl() ? 'ms_e_nokey' : 'ms_e_nourl'), true); return; }
-  if (!navigator.onLine) { if (!auto) msMsg(t('ms_e_offline'), true); return; }
+  var bad = function (k) { if (!auto) msProg(100, t(k), 'ng'); };
+  if (!msUrl() || !CF.msKey) return bad(msUrl() ? 'ms_e_nokey' : 'ms_e_nourl');
+  if (!navigator.onLine) return bad('ms_e_offline');
   if (auto && S.state !== 'k' && S.state !== 'done') return; // 照合の途中・NGの間は受け取らない（次の機会に）
-  MS_BUSY = true; var btn = $('msGet'); btn.disabled = true;
+  MS_BUSY = true; var btn = $('msGet'); btn.disabled = true; var started = false;
   try {
+    // ① 新しい版があるか確かめる（自動のときは、新しい版が見つかるまで何も出さない）
+    if (!auto) msProg(3, t('ms_p1'), 'run', true);
     var info = (await msRetry(function () { return msCall({ action: 'info', key: CF.msKey }); })).m || { ver: 0 };
     CF.mchk = today() + ' ' + nowTime(); CF.merr = '';
-    if (!info.ver) { if (!auto) msMsg(t('ms_none_yet')); return; }
-    if (info.ver === CF.mver) { if (!auto) msMsg(t('ms_latest', { v: info.ver })); return; }
-    var buf = new Uint8Array(info.size), off = 0;
+    if (!info.ver) { if (!auto) msProg(100, t('ms_none_yet'), 'ok'); return; }
+    if (info.ver === CF.mver) { if (!auto) { var lt = t('ms_uptodate', { v: info.ver }); msProg(100, lt, 'ok'); toast('✓ ' + lt, 4000); } return; }
+    // ② 分けて受け取る（5%→90%）
+    var buf = new Uint8Array(info.size), off = 0; started = true;
+    var show = function (now) { var p = info.size ? Math.min(1, now / info.size) : 1; msProg(5 + 85 * p, t('ms_p2', { v: info.ver, a: msMB(Math.min(now, info.size)), b: msMB(info.size), p: Math.floor(p * 100) }), 'run', true); };
+    show(0);
     for (var i = 0; i < info.parts; i++) {
-      if (!auto) msMsg(t('ms_recv', { i: i + 1, n: info.parts }));
-      var j = await msRetry(function () { return msCall({ action: 'part', key: CF.msKey, ver: info.ver, n: i }); }), d = msU8(j.data);
+      var j = await msRetry(function () { return msCall({ action: 'part', key: CF.msKey, ver: info.ver, n: i }, function (got) { show(off + got * 3 / 4); }); }), d = msU8(j.data);
       if (off + d.length > buf.length) throw new Error('size');
-      buf.set(d, off); off += d.length;
+      buf.set(d, off); off += d.length; show(off);
     }
     if (off !== info.size) throw new Error('size');
+    // ③ タブレットに入れる（90%→100%）
+    msProg(92, t('ms_p3'), 'run', true);
     var r = await msApply(pkParse(buf.buffer), info);
     var txt = t('ms_got', { v: info.ver, a: r.a, u: r.u, d: r.d }) + (r.l ? ' ' + t('ms_got_local', { l: r.l }) : '');
-    msMsg(txt); toast(txt, 6000);
-  } catch (e) { CF.merr = msErr(e); if (!auto) msMsg(CF.merr, true); }
-  finally { MS_BUSY = false; btn.disabled = false; saveCfStore(); msStatus(); }
+    msProg(100, txt, 'ok'); toast('✓ ' + txt, 6000);
+  } catch (e) { CF.merr = msErr(e); if (!auto || started) msProg(100, CF.merr, 'ng'); } // 自動で確かめただけの失敗は、状態の欄に出すだけ
+  finally { MS_BUSY = false; btn.disabled = false; $('msHdr').hidden = true; $('hinfo').style.display = ''; saveCfStore(); msStatus(); }
 }
 $('msGet').onclick = function () { msReceive(false); };
 /** 管理者：この端末の表すべてを、親機の表として送る（版が1つ上がり、子機が受け取る） */
